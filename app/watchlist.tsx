@@ -36,6 +36,7 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
   const [ready, setReady] = useState(false);
   const [watchlistError, setWatchlistError] = useState("");
   const [mutationPending, setMutationPending] = useState(false);
+  const addInFlight = useRef(false);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(initialMovie);
   const [pickerActive, setPickerActive] = useState(false);
   const pickerCycle = useRef<{ watchlistId: string; seen: number[] }>({ watchlistId, seen: [] });
@@ -165,6 +166,7 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
   }, [ready, refreshWatchlist, watchlistId]);
 
   async function selectList(id: string) {
+    if (addInFlight.current || mutationPending) return;
     if (id === watchlistId) return;
     setListAction("switch");
     try {
@@ -307,20 +309,23 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
   }
 
   async function addMovie(movie: Movie) {
-    if (!ready || watchlistError || mutationPending) return;
+    if (!ready || watchlistError || mutationPending || addInFlight.current || listAction !== null) return false;
     const alreadyAdded = watchlist.some((item) => item.id === movie.id) || history.some((item) => item.id === movie.id);
-    if (alreadyAdded) return;
+    if (alreadyAdded) return true;
 
+    addInFlight.current = true;
     setMutationPending(true);
     setWatchlist((current) => [...current, movie]);
     try {
       await saveMovie(movie);
       toast.success(`Added “${movie.title}” to our list`);
+      return true;
     } catch (error) {
       setWatchlist((current) => current.filter((item) => item.id !== movie.id));
       const errorMessage = error instanceof Error ? error.message : "The film could not be added.";
       toast.error(errorMessage);
-    } finally { setMutationPending(false); }
+      return false;
+    } finally { addInFlight.current = false; setMutationPending(false); }
   }
 
   async function markWatched(movie: Movie) {
@@ -656,7 +661,7 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
         <nav className="primary-navigation" aria-label="Main navigation">
           {(["discover", "watchlist", "history"] as const).map((item) => <a key={item} href={`?view=${item}`} aria-current={!film && view === item ? "page" : undefined} onClick={(event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); setView(item); } }}>{item === "discover" ? "Discover" : item === "watchlist" ? "Watchlist" : "History"}</a>)}
         </nav>
-        <button className="watchlist-switcher" type="button" onClick={openManager} disabled={listAction !== null} aria-haspopup="dialog" aria-label={`Current Watchlist: ${currentWatchlist?.name}`}><span>{currentWatchlist?.name}</span><span aria-hidden="true">▾</span></button>
+        <button className="watchlist-switcher" type="button" onClick={openManager} disabled={mutationPending || listAction !== null} aria-haspopup="dialog" aria-label={`Current Watchlist: ${currentWatchlist?.name}`}><span>{currentWatchlist?.name}</span><span aria-hidden="true">▾</span></button>
         <Link href="/profile" className="current-profile header-identity" aria-label={`Profile: ${profile.displayName}`}><ProfileAvatar displayName={profile.displayName} small /><span>{profile.displayName}</span></Link>
       </header>
 
@@ -682,17 +687,10 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
       {film ? <article className="film-page"><Link className="back-link" href={returnTo}>← Back to {returnTo.includes("view=history") ? "History" : returnTo.includes("view=watchlist") ? "Watchlist" : "Discover"}</Link>{filmContent}</article> : null}
       <div hidden={Boolean(film) || view !== "discover"}>
       {!film ? <WatchlistSearch
-        watchlistName={currentWatchlist?.name ?? "Watchlist"}
-        disabled={!ready || Boolean(watchlistError) || mutationPending}
+        disabled={!ready || Boolean(watchlistError) || mutationPending || listAction !== null}
         watchlist={watchlist}
         history={history}
         inputRef={searchInput}
-        onViewWatchlist={() => {
-          setView("watchlist");
-          setWatchlistOpen(true);
-          document.getElementById("watchlist-heading")?.focus();
-          document.getElementById("watchlist-heading")?.scrollIntoView({ block: "start" });
-        }}
         onAdd={addMovie}
       /> : null}
       </div>

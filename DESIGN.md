@@ -52,6 +52,12 @@ Dialogs use semantic surface/text colors, constrained viewport height, scrolling
 
 ## Validation
 
+### Flower and poster interaction follow-up (BLA-13)
+
+Retain the original five-petal flower beside the production sans-serif Insieme wordmark. On hover-capable devices, posters gently scale to 1.025 over 180ms on card hover or keyboard focus, clipped inside their fixed 2:3 frame. Reduced motion disables this effect. The add strip stays above the poster link, including its disabled states; errors appear below the card action and remain retryable. A synchronous in-flight guard prevents duplicate submissions, and pending additions block list switching. No floating Watchlist bridge may obscure the mobile actions.
+
+See docs/validation/poster-actions.md for this follow-up's evidence and limitations.
+
 See docs/validation/production-design-refinement.md for current evidence and limitations. Preserve authorization, memberships and data; validate using disposable local test accounts rather than production mutations.
 
 

@@ -32,16 +32,14 @@ const EMPTY_FILTERS: SearchFilters = {
 };
 
 type WatchlistSearchProps = {
-  watchlistName: string;
   disabled: boolean;
   watchlist: Movie[];
   history: HistoryMovie[];
   inputRef: RefObject<HTMLInputElement | null>;
-  onViewWatchlist: () => void;
-  onAdd: (movie: Movie) => Promise<void>;
+  onAdd: (movie: Movie) => Promise<boolean>;
 };
 
-export function WatchlistSearch({ watchlistName, watchlist, history, disabled, inputRef, onAdd, onViewWatchlist }: WatchlistSearchProps) {
+export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd }: WatchlistSearchProps) {
   const params = useSearchParams();
   const initialParams = useRef(params.toString());
   const [visibleCount, setVisibleCount] = useState(12);
@@ -262,10 +260,6 @@ export function WatchlistSearch({ watchlistName, watchlist, history, disabled, i
         </div>
       ) : null}
       {!loading && results.length > visibleCount ? <button className="show-more-results" type="button" onClick={() => setVisibleCount((count) => count + 12)}>Show more films</button> : null}
-      {!loading && results.length > 0 ? <div className="watchlist-bridge">
-        <span>{watchlistName}</span>
-        <button type="button" onClick={onViewWatchlist}>View Watchlist ({watchlist.length})</button>
-      </div> : null}
     </section>
   );
 }
@@ -333,23 +327,26 @@ function SearchSkeleton() {
   );
 }
 
-function DiscoveryAddAction({ movie, disabled, added, watched, onAdd }: { movie: Movie; disabled: boolean; added: boolean; watched: boolean; onAdd: (movie: Movie) => Promise<void> }) {
+function DiscoveryAddAction({ movie, disabled, added, watched, onAdd }: { movie: Movie; disabled: boolean; added: boolean; watched: boolean; onAdd: (movie: Movie) => Promise<boolean> }) {
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const busy = useRef(false);
   async function add() {
-    if (pending || added || watched || disabled) return;
+    if (busy.current || added || watched || disabled) return;
+    busy.current = true;
     setPending(true);
     setFailed(false);
-    try { await onAdd(movie); } catch { setFailed(true); }
-    finally { setPending(false); }
+    try { setFailed(!await onAdd(movie)); } catch { setFailed(true); }
+    finally { busy.current = false; setPending(false); }
   }
   const label = pending ? "Adding" : watched ? "Watched" : added ? "In Watchlist" : failed ? "Retry adding" : "+ Watchlist";
-  return <div className="result-actions" data-visible={pending || failed || added || watched || undefined}>
+  return <><div className="result-actions" data-visible={pending || failed || added || watched || undefined}>
     <button type="button" onClick={() => void add()} disabled={disabled || pending || added || watched} aria-label={`${label}: ${movie.title}`}>
       {pending ? "Adding…" : watched ? "Watched" : added ? "In Watchlist" : failed ? "Retry adding" : "+ Watchlist"}
     </button>
+  </div>
     {failed ? <span className="card-error" role="alert">Could not add. Try again.</span> : null}
-  </div>;
+  </>;
 }
 
 

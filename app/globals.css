@@ -23,7 +23,7 @@ h1,h2,h3 { line-height:1.15; font-weight:650; }
 .app-shell { width:min(1320px,calc(100% - 80px)); margin:auto; padding:0 0 32px; }
 .simple-header { display:flex; align-items:center; gap:28px; min-height:76px; border-bottom:2px solid var(--text); }
 .header-brand { flex:none; text-decoration:none; }
-.insieme-logo { display:inline-block; font-family:Georgia,"Times New Roman",serif; font-size:35px; font-weight:700; line-height:1; letter-spacing:-1.8px; }
+.insieme-logo { display:inline-flex; font-family:var(--font-site); font-size:35px; font-weight:650; line-height:1; letter-spacing:-.035em; }
 .primary-nav { display:flex; gap:24px; align-self:stretch; align-items:stretch; flex:1; margin-left:16px; }
 .primary-nav button { position:relative; padding:0; border:0; border-radius:0; background:transparent; color:var(--muted); }
 .primary-nav button:hover:not(:disabled) { background:none; color:var(--text); }
@@ -98,9 +98,6 @@ input[type="search"]::-webkit-search-cancel-button { display:none; }
 .result-actions button:hover:not(:disabled) { background:var(--accent-soft); color:var(--accent-dark); }
 .result-actions button:disabled { opacity:1; color:var(--muted); background:transparent; }
 .show-more-results { display:block; margin:24px auto 0; min-width:190px; font-size:12px; }
-.watchlist-bridge { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:24px; padding:14px 0; border-block:1px solid var(--border); }
-.watchlist-bridge>span { color:var(--muted); font-size:12px; }
-.watchlist-bridge button { min-height:36px; background:transparent; font-size:12px; }
 .list-section { padding-top:34px; min-height:55vh; }
 .list-heading h2 { margin:0; min-width:0; font-size:30px; letter-spacing:-.035em; }
 .list-heading-toggle { display:flex; align-items:center; gap:10px; padding:0; border:0; background:transparent; font:inherit; text-align:left; }
@@ -694,8 +691,6 @@ ul { margin: 0; padding: 0; list-style: none; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
-.watchlist-bridge { position: sticky; bottom: 12px; z-index: 3; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: 20px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
-.watchlist-bridge > span { min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: 14px; }
 .discovery-context { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
 .discovery-context > div { min-width: 0; overflow-wrap: anywhere; }
 .discovery-context strong { font-size: 16px; }
@@ -703,7 +698,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .discovery-members { display: flex; align-items: center; gap: 6px; }
 .discovery-members li { display: flex; align-items: center; color: var(--muted); font-size: 12px; }
 .discovery-members .profile-avatar-small { width: 32px; height: 32px; font-size: 12px; }
-.watchlist-bridge button, .show-more-results { min-height: 44px; padding: 0 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft); color: var(--accent-dark); font-weight: 750; }
+.show-more-results { min-height: 44px; padding: 0 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft); color: var(--accent-dark); font-weight: 750; }
 .show-more-results { margin-top: 16px; }
 #watchlist-heading { scroll-margin-top: 24px; }
 .manager-settings > summary { min-height: 44px; cursor: pointer; font-size: 17px; font-weight: 700; }
@@ -751,13 +746,24 @@ select { font: inherit; }
 .result-actions button { width: 100%; min-height: 44px; margin: 0; padding: 4px 6px; background: var(--accent-soft); border: 0; color: var(--accent-dark); box-shadow: none; }
 .result-actions button:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); }
 .card-error { margin-top: 5px; color: var(--danger); font-size: 12px; }
+.poster-frame { display: block; flex: none; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 4px; }
+.poster-frame .poster { height: 100%; }
+.film-hero > .poster-frame { width: auto; height: 100%; max-height: 390px; }
+.film-hero > .poster-frame .poster { object-fit: contain; }
+@media (max-width: 700px) { .film-hero > .poster-frame { max-height: 220px; } }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .poster-frame .poster { transition: transform 180ms ease-out; }
+  .discovery-card:hover .poster-frame .poster, .discovery-card:focus-within .poster-frame .poster,
+  .film-grid li:hover .poster-frame .poster, .film-grid li:focus-within .poster-frame .poster { transform: scale(1.025); }
+}
 .history-card { opacity: 1; }
 .history-card .poster { filter: none; }
 .theme-settings { display: grid; grid-column: 1 / -1; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border); }
 .theme-settings select { min-height: 44px; width: 100%; padding: 0 12px; background: var(--field); color: var(--text); border: 1px solid var(--field-border); border-radius: 6px; }
 .manager-list-item strong, .manager-settings summary { overflow-wrap: anywhere; }
 @media (hover: hover) and (pointer: fine) and (min-width: 701px) {
-  .discovery-card .result-actions { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 2 / 3; display: flex; align-items: end; padding: 0; pointer-events: none; }
+  .discovery-card .result-actions { position: absolute; z-index: 2; top: 0; left: 0; width: 100%; aspect-ratio: 2 / 3; display: flex; align-items: end; padding: 0; pointer-events: none; }
+  .discovery-card .result-actions button:disabled { background: var(--accent-soft); color: var(--muted); }
   .discovery-card .result-actions button { opacity: 0; transform: translateY(4px); pointer-events: none; border-radius: 0 0 4px 4px; transition: opacity 120ms ease, transform 120ms ease; }
   .discovery-card:hover .result-actions button, .discovery-card:focus-within .result-actions button, .discovery-card .result-actions[data-visible] button { opacity: 1; transform: none; pointer-events: auto; }
 }
