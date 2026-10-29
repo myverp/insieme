@@ -1,5 +1,7 @@
 "use client";
 
+import { ReviewsPanel } from "./reviews-panel";
+import { WatchlistManager } from "./watchlist-manager";
 import Image from "next/image";
 import { FilmPoster } from "@/app/film-poster";
 import Link from "next/link";
@@ -13,7 +15,7 @@ import { pickFilm } from "@/app/lib/film-picker";
 import type { HistoryMovie, Movie, MovieDetails, Review, WatchlistMember, WatchlistSummary } from "@/app/watchlist-types";
 import { toast } from "sonner";
 import type { FormEvent } from "react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const STORAGE_KEY = "insieme-simple-watchlist-v1";
 
@@ -816,139 +818,7 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
         <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       </footer>
 
-      <dialog
-        className="watchlist-manager-dialog"
-        ref={managerDialog}
-        aria-labelledby="watchlist-manager-title"
-        onKeyDown={(event) => {
-          if (event.key === "Escape") managerDialog.current?.close();
-        }}
-      >
-        <button className="dialog-close" type="button" onClick={() => managerDialog.current?.close()} aria-label="Close Watchlist manager">×</button>
-        <div className="manager-content">
-          <header className="details-heading">
-            <p>Watchlists</p>
-            <h2 id="watchlist-manager-title">Manage Watchlists</h2>
-            <p className="tagline">Choose a list, invite a friend, or start a new one.</p>
-          </header>
-
-          <section className="manager-section" aria-labelledby="your-watchlists-title">
-            <div className="manager-section-heading">
-              <div>
-                <h3 id="your-watchlists-title">Your Watchlists</h3>
-                <p>Switch between the lists you belong to.</p>
-              </div>
-            </div>
-            <div className="manager-list">
-              {watchlists.map((item) => (
-                <div className={`manager-list-item${item.id === watchlistId ? " is-current" : ""}`} key={item.id}>
-                  <div>
-                    <strong>{item.name}</strong>
-                    {item.id === watchlistId ? <span className="manager-current-label">Current</span> : null}
-                    <span className="manager-role-label">{item.role === "owner" ? "Owner" : "Member"}</span>
-                  </div>
-                  {item.id !== watchlistId ? (
-                    <button type="button" onClick={() => void selectList(item.id)} disabled={listAction !== null}>Use list</button>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="manager-section" aria-labelledby="watchlist-members-title">
-            <div className="manager-section-heading">
-              <div>
-                <h3 id="watchlist-members-title">Members</h3>
-                <p>People who share this Watchlist.</p>
-              </div>
-              <button type="button" onClick={() => void copyInvitation()} disabled={listAction !== null}>
-                {listAction === "invite" ? "Copying…" : "Copy invite link"}
-              </button>
-            </div>
-            <ul className="manager-members" aria-label="Watchlist members">
-              {members.map((member) => (
-                <li className="manager-member" key={member.profile.userId}>
-                  <ProfileAvatar displayName={member.profile.displayName} small />
-                  <span>{member.profile.displayName}</span>
-                  {member.role === "owner" ? <span className="manager-member-role">Owner</span> : null}
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <details className="manager-section manager-settings manager-create-section">
-            <summary>Create a new Watchlist</summary>
-            <div className="manager-section-heading">
-              <div>
-                <p>Start a separate list for another group or mood.</p>
-              </div>
-            </div>
-            <form
-              className="manager-create-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void createList(newListName);
-              }}
-            >
-              <label htmlFor="new-watchlist-name">Watchlist name</label>
-              <div className="manager-create-row">
-                <input
-                  id="new-watchlist-name"
-                  value={newListName}
-                  onChange={(event) => setNewListName(event.target.value)}
-                  maxLength={80}
-                  placeholder="For example: Weekend picks"
-                  required
-                />
-                <button type="submit" disabled={listAction !== null || !newListName.trim()}>
-                  {listAction === "create" ? "Creating…" : "Create list"}
-                </button>
-              </div>
-            </form>
-          </details>
-          <details className="manager-section manager-settings" key={watchlistId}>
-            <summary>Watchlist settings</summary>
-            <div className="manager-section-heading">
-              <div>
-                <p>{currentWatchlist?.role === "owner" ? "Rename this Watchlist or remove it permanently." : "Only the Owner can rename or delete this Watchlist."}</p>
-              </div>
-            </div>
-            {currentWatchlist?.role === "owner" ? (
-              <form
-                className="manager-create-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void renameList(renameListName);
-                }}
-              >
-                <label htmlFor="rename-watchlist-name">Watchlist name</label>
-                <div className="manager-create-row">
-                  <input
-                    id="rename-watchlist-name"
-                    value={renameListName}
-                    onChange={(event) => setRenameListName(event.target.value)}
-                    maxLength={80}
-                    required
-                  />
-                  <button type="submit" disabled={listAction !== null || !renameListName.trim() || renameListName.trim() === currentWatchlist.name}>
-                    {listAction === "rename" ? "Saving…" : "Save name"}
-                  </button>
-                </div>
-              </form>
-            ) : null}
-            <div className="manager-danger-zone">
-              <div>
-                <strong>{currentWatchlist?.role === "owner" ? "Delete Watchlist" : "Leave Watchlist"}</strong>
-                <p>{currentWatchlist?.role === "owner" ? "This also deletes its films, history, invitations, and reviews." : "You can rejoin later with a new invitation."}</p>
-              </div>
-              <button type="button" onClick={() => void endMembership()} disabled={listAction !== null}>
-                {listAction === "lifecycle" ? "Working…" : currentWatchlist?.role === "owner" ? "Delete" : "Leave"}
-              </button>
-            </div>
-          </details>
-
-        </div>
-      </dialog>
+      <WatchlistManager managerDialog={managerDialog} watchlists={watchlists} watchlistId={watchlistId} listAction={listAction} members={members} currentWatchlist={currentWatchlist} newListName={newListName} renameListName={renameListName} setNewListName={setNewListName} setRenameListName={setRenameListName} selectList={selectList} copyInvitation={copyInvitation} createList={createList} renameList={renameList} endMembership={endMembership} />
 
       {!film ? <dialog
         className="details-dialog"
@@ -962,111 +832,6 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
         {filmContent}
       </dialog> : null}
     </main>
-  );
-}
-
-function ReviewsPanel({ reviews, loading, error, text, rating, saving, onTextChange, onRatingChange, onSave, onDelete }: {
-  reviews: Review[];
-  loading: boolean;
-  error: string;
-  text: string;
-  rating: number | null;
-  saving: boolean;
-  onTextChange: (text: string) => void;
-  onRatingChange: (rating: number | null) => void;
-  onSave: (event: FormEvent<HTMLFormElement>) => void;
-  onDelete: () => void;
-}) {
-  const hasOwnReview = reviews.some((review) => review.own);
-
-  return (
-    <section className="details-section reviews-section" aria-labelledby="reviews-title">
-      <h3 id="reviews-title">Reviews</h3>
-      {loading ? <p className="reviews-state" role="status">Loading reviews…</p> : null}
-      {error ? <p className="reviews-state reviews-error" role="alert">{error}</p> : null}
-      <div className="reviews-list">
-        {reviews.filter((review) => !review.own).map((review) => (
-          <article className="review-card" key={review.id}>
-            <div className="review-card-heading">
-              {review.profile ? <span className="review-author"><ProfileAvatar displayName={review.profile.displayName} small /><strong>{review.profile.displayName}</strong></span> : <strong>Watchlist member</strong>}
-              {review.rating ? <RatingStars rating={review.rating} label={formatReviewRating(review.rating)} /> : null}
-            </div>
-            <p>{review.text}</p>
-          </article>
-        ))}
-        {!loading && !reviews.some((review) => !review.own) ? <p className="reviews-empty">No reviews from other members yet.</p> : null}
-      </div>
-      <form className="review-form" onSubmit={onSave}>
-        <label htmlFor="review-text">Your review</label>
-        <textarea
-          id="review-text"
-          value={text}
-          onChange={(event) => onTextChange(event.target.value)}
-          maxLength={5000}
-          required
-          disabled={saving || loading}
-          placeholder="What did you think?"
-        />
-        <div className="review-rating-field">
-          <span className="review-rating-label">Rating <span>(optional)</span></span>
-          <StarRating value={rating} onChange={onRatingChange} disabled={saving || loading} />
-        </div>
-        <div className="review-actions">
-          <button type="submit" disabled={saving || loading || !text.trim()}>{saving ? "Saving…" : hasOwnReview ? "Update review" : "Add review"}</button>
-          {hasOwnReview ? <button className="review-delete" type="button" onClick={onDelete} disabled={saving || loading}>Delete</button> : null}
-        </div>
-      </form>
-    </section>
-  );
-}
-
-function StarRating({ value, onChange, disabled }: { value: number | null; onChange: (rating: number | null) => void; disabled: boolean }) {
-  const label = value ? `${formatReviewRating(value)} selected` : "No rating selected";
-  const [hoverRating, setHoverRating] = useState<number | null>(null);
-  const displayedRating = hoverRating ?? value;
-
-  return (
-    <div className="star-rating" role="group" aria-label={`Film rating: ${label}`}>
-      <div className="star-rating-control" onMouseLeave={() => setHoverRating(null)}>
-        <RatingStars rating={displayedRating} />
-        <div className="star-rating-options" role="radiogroup" aria-label="Choose a rating from half to five stars">
-        {Array.from({ length: 10 }, (_, index) => {
-          const rating = index + 1;
-          return (
-            <button
-              key={rating}
-              type="button"
-              className="star-rating-option"
-              aria-label={`Rate ${formatReviewRating(rating)}`}
-              aria-checked={value === rating}
-              role="radio"
-              data-rating={rating}
-              tabIndex={value === rating || (!value && rating === 1) ? 0 : -1}
-              disabled={disabled}
-              onMouseEnter={() => setHoverRating(rating)}
-              onFocus={() => setHoverRating(rating)}
-              onBlur={() => setHoverRating(null)}
-              onKeyDown={(event) => {
-                const direction = event.key === "ArrowRight" || event.key === "ArrowUp" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowDown" ? -1 : 0;
-                if (!direction) return;
-                event.preventDefault();
-                const nextRating = Math.min(10, Math.max(1, rating + direction));
-                onChange(nextRating);
-                (event.currentTarget.parentElement?.querySelector(`[data-rating="${nextRating}"]`) as HTMLButtonElement | null)?.focus();
-              }}
-              onClick={() => onChange(rating)}
-            />
-          );
-        })}
-        </div>
-      </div>
-      {value ? (
-        <button type="button" className="clear-rating" onClick={() => onChange(null)} disabled={disabled}>
-          Clear
-        </button>
-      ) : null}
-      <output className="star-rating-value" aria-live="polite">{value ? formatReviewRating(value) : "No rating"}</output>
-    </div>
   );
 }
 
@@ -1085,39 +850,6 @@ function FilmGridSkeleton({ count, compact = false }: { count: number; compact?:
       ))}
     </ul>
   );
-}
-
-function RatingStars({ rating, label }: { rating: number | null; label?: string }) {
-  return (
-    <span className="rating-stars" aria-label={label} aria-hidden={label ? undefined : true}>
-      {Array.from({ length: 5 }, (_, index) => {
-        const step = index + 1;
-        const fill = !rating ? "empty" : rating >= step * 2 ? "full" : rating === step * 2 - 1 ? "half" : "empty";
-        return <StarIcon className={`rating-star rating-star-${fill}`} key={step} />;
-      })}
-    </span>
-  );
-}
-
-function StarIcon({ className }: { className: string }) {
-  const halfStarId = useId();
-  const isHalf = className.includes("rating-star-half");
-
-  return (
-    <svg className={className} viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-      <defs>
-        <linearGradient id={halfStarId} x1="0" x2="1">
-          <stop offset="50%" stopColor="#e6aa2f" />
-          <stop offset="50%" stopColor="#ded8ca" />
-        </linearGradient>
-      </defs>
-      <path fill={isHalf ? `url(#${halfStarId})` : "currentColor"} d="m12 2.7 2.85 5.77 6.37.93-4.61 4.49 1.09 6.34L12 17.23 6.3 20.23l1.09-6.34L2.78 9.4l6.37-.93L12 2.7Z" />
-    </svg>
-  );
-}
-
-function formatReviewRating(rating: number) {
-  return `${(rating / 2).toFixed(1)} / 5`;
 }
 
 function formatRating(rating: number | null) {

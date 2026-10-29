@@ -1,0 +1,41 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:55321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-build-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - name: TypeScript
+        run: pnpm exec next typegen && pnpm exec tsc --noEmit
+      - run: pnpm test
+      - run: pnpm build
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start isolated database
+        run: supabase start
+      - name: Access policies
+        run: supabase test db
+      - name: Stop isolated database
+        if: always()
+        run: supabase stop --no-backup

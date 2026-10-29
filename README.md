@@ -2,6 +2,12 @@
 
 Insieme is a shared film watchlist for discovering films, saving possibilities, and deciding what to watch together.
 
+[Read-only demo](https://insieme-watchlist.vercel.app/demo) · [CI runs](https://github.com/myverp/insieme/actions/workflows/ci.yml)
+
+![Desktop](docs/validation/poster-actions/desktop-light.png)
+
+![Mobile dark theme](docs/validation/poster-actions/mobile-touch-action.png)
+
 ## Why it exists
 
 Choosing a film is often harder than finding one. Insieme keeps the process in one small space: search together, keep a shared shortlist, and move films into watched history when a decision has been made.
@@ -62,6 +68,10 @@ Then open [http://localhost:3000](http://localhost:3000).
 See [film discovery and ratings](docs/film-discovery.md) for pagination scope, provider limits, cache policy, and failure handling.
 
 ## Verification
+
+The CI workflow runs lint, generated route types and TypeScript, the existing unit suite, a production build, then the existing SQL access-policy checks against a disposable local Supabase stack on the runner. It runs on pull requests and pushes to main; no hosted database credentials are required. The broader auth script remains an on-demand integration check.
+
+`/demo` is a static, read-only sample Watchlist. It does not query private lists or expose mutation controls. The login screen links to it. Watchlist management and Review presentation live in `app/watchlist-manager.tsx` and `app/reviews-panel.tsx`; shared synchronization and mutation handlers remain in the workspace component.
 
 Run the checks relevant to your change:
 

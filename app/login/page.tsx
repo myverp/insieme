@@ -8,6 +8,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <AuthForm title="Welcome back" action={login} submitLabel="Log in" error={error} message={message} next={next}>
       <p>New to Insieme? <Link href={signupHref}>Create an account</Link></p>
+      <p><Link href="/demo">Explore a sample Watchlist without an account</Link></p>
     </AuthForm>
   );
 }
