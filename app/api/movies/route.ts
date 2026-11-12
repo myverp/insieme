@@ -127,10 +127,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       ...batch,
       movies: mergeMovieResults([], batch.movies.map(toMovie), sort),
-      message: [
-        resolvedDirector ? `Films directed by ${resolvedDirector}.` : "",
-        batch.unavailable ? "Some IMDb ratings could not be retrieved. Rating checks are incomplete." : "",
-      ].filter(Boolean).join(" "),
+      message: resolvedDirector ? `Films directed by ${resolvedDirector}.` : "",
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error && error.message.startsWith("IMDb ratings") ? error.message : "Film search is temporarily unavailable. Please retry." }, { status: 502 });

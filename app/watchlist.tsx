@@ -57,8 +57,19 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
   const [renameListName, setRenameListName] = useState(currentWatchlist?.name ?? "");
   const [legacyMovies, setLegacyMovies] = useState<Movie[]>([]);
   const [legacyImporting, setLegacyImporting] = useState(false);
-  const [watchlistOpen, setWatchlistOpen] = useState(true);
-  const [historyOpen, setHistoryOpen] = useState(true);
+  const siteHeader = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const header = siteHeader.current;
+    if (!film || !header) return;
+    const updateHeaderHeight = () => {
+      header.parentElement?.style.setProperty("--site-header-height", `${header.getBoundingClientRect().height}px`);
+    };
+    updateHeaderHeight();
+    const observer = new ResizeObserver(updateHeaderHeight);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [film]);
   const searchInput = useRef<HTMLInputElement>(null);
   const detailsDialog = useRef<HTMLDialogElement>(null);
   const managerDialog = useRef<HTMLDialogElement>(null);
@@ -658,12 +669,12 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
 
   return (
     <main className="app-shell">
-      <header className="simple-header">
+      <header className="simple-header" ref={siteHeader}>
         <Link href="/" className="header-brand" aria-label="Insieme home"><InsiemeLogo /></Link>
         <nav className="primary-navigation" aria-label="Main navigation">
           {(["discover", "watchlist", "history"] as const).map((item) => <a key={item} href={`?view=${item}`} aria-current={!film && view === item ? "page" : undefined} onClick={(event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); setView(item); } }}>{item === "discover" ? "Discover" : item === "watchlist" ? "Watchlist" : "History"}</a>)}
         </nav>
-        <button className="watchlist-switcher" type="button" onClick={openManager} disabled={mutationPending || listAction !== null} aria-haspopup="dialog" aria-label={`Current Watchlist: ${currentWatchlist?.name}`}><span>{currentWatchlist?.name}</span><span aria-hidden="true">▾</span></button>
+        <button className="watchlist-switcher" type="button" onClick={openManager} disabled={mutationPending || listAction !== null} aria-haspopup="dialog" aria-label={`Current Watchlist: ${currentWatchlist?.name}`}><span>{currentWatchlist?.name}</span><span className="dropdown-chevron" aria-hidden="true" /></button>
         <Link href="/profile" className="current-profile header-identity" aria-label={`Profile: ${profile.displayName}`}><ProfileAvatar displayName={profile.displayName} small /><span>{profile.displayName}</span></Link>
       </header>
 
@@ -701,24 +712,15 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
         <p className="eyebrow">YOUR SHARED SHORTLIST</p>
         <div className="list-heading">
           <h2 id="watchlist-heading" tabIndex={-1}>
-            <button
-              className="list-heading-toggle"
-              type="button"
-              aria-expanded={watchlistOpen}
-              aria-controls="watchlist-content"
-              onClick={() => setWatchlistOpen((open) => !open)}
-            >
-              <span>{currentWatchlist.name}</span>
-              {watchlist.length ? <span className="list-count">{watchlist.length}</span> : null}
-              <span className="collapse-arrow" aria-hidden="true" />
-            </button>
+            <span>{currentWatchlist.name}</span>
+            {watchlist.length ? <span className="list-count">{watchlist.length}</span> : null}
           </h2>
           <button className="pick-film-button" type="button" onClick={chooseFilm} disabled={!ready || Boolean(watchlistError) || mutationPending || !watchlist.length || listAction !== null} aria-haspopup="dialog" title={!watchlist.length ? "Add a film to your Watchlist first" : undefined}>
             {watchlist.length === 1 ? "View our film" : "Pick a film"}
           </button>
         </div>
 
-        <div id="watchlist-content" className={`collapsible-panel${watchlistOpen ? "" : " is-collapsed"}`} aria-hidden={!watchlistOpen} inert={!watchlistOpen}>
+        <div id="watchlist-content">
           <div className="collapsible-inner">
             {!ready ? (
               <FilmGridSkeleton count={4} />
@@ -758,21 +760,12 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
       <section hidden={Boolean(film) || view !== "history"} className="list-section history-section" aria-labelledby="history-heading">
         <div className="list-heading">
           <h2 id="history-heading">
-            <button
-              className="list-heading-toggle"
-              type="button"
-              aria-expanded={historyOpen}
-              aria-controls="history-content"
-              onClick={() => setHistoryOpen((open) => !open)}
-            >
-              <span>Watched history</span>
-              {history.length ? <span className="list-count">{history.length}</span> : null}
-              <span className="collapse-arrow" aria-hidden="true" />
-            </button>
+            <span>Watched history</span>
+            {history.length ? <span className="list-count">{history.length}</span> : null}
           </h2>
         </div>
 
-        <div id="history-content" className={`collapsible-panel${historyOpen ? "" : " is-collapsed"}`} aria-hidden={!historyOpen} inert={!historyOpen}>
+        <div id="history-content">
           <div className="collapsible-inner">
             {watchlistError ? null : history.length ? (
               <ul className="film-grid history-grid">

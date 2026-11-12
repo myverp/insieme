@@ -174,7 +174,7 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
           <details className="other-filters" onKeyDown={(event) => {
             if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); }
           }}>
-            <summary>Other <span aria-hidden="true">⌄</span></summary>
+            <summary>Other</summary>
             <div className="other-filter-panel">
               <label htmlFor="director-filter">Director</label>
               <input id="director-filter" type="text" value={filters.director} onChange={(event) => updateFilter("director", event.target.value)} placeholder="Director’s name" />
@@ -208,7 +208,7 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
       {message && !loading ? <p className="status" role="status">{message}</p> : null}
       {loading || results.length || searchAttempted ? (
         <div className="results-block">
-          <div className="results-heading"><h2>{searchAttempted ? "Search results" : "Popular films"}</h2>{results.length ? <span aria-live="polite">{Math.min(visibleCount, results.length)} of {results.length} found</span> : null}</div>
+          <div className="results-heading"><h2>{searchAttempted ? "Search results" : "Popular films"}</h2></div>
           {loading ? <SearchSkeleton /> : results.length ? (
             <ul className="search-results" aria-label="Film results">
               {results.slice(0, visibleCount).map((movie, index) => {

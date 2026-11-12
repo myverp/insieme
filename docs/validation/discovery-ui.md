@@ -18,3 +18,9 @@ Film actions now stay in normal document flow below the sticky site navigation, 
 - Some live IMDb lookups reported temporary unavailability, which the existing status message displayed.
 
 No production data or deployment was changed.
+
+## Review refinements
+
+All native selects, Other, the Watchlist switcher, and Watchlist manager disclosures share one chevron geometry. Open disclosures rotate it upward. History and Watchlist headings no longer collapse their contents. Discovery omits result counts and the general partial-rating warning, while individual films retain their rating availability labels and API responses retain the unavailable count.
+
+The film return link stays below the sticky navigation while scrolling. A ResizeObserver tracks header height so it also clears the taller mobile navigation. Browser checks confirmed 12px clearance on desktop (header bottom 76px, link top 88px) and mobile (181px and 193px), no mobile horizontal overflow, and successful return to `/?view=history`.
