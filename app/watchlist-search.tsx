@@ -51,7 +51,6 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
   const [searchAttempted, setSearchAttempted] = useState(Boolean(params.get("query") || params.get("genre") || params.get("director") || params.get("decade") || params.get("minRating") || params.get("sort")));
   const [searchError, setSearchError] = useState(false);
   const searchRequest = useRef<AbortController | null>(null);
-  const filterDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const request = new AbortController();
@@ -147,7 +146,7 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
     filters.genre ? { name: "genre" as const, label: GENRES.find(([id]) => String(id) === filters.genre)?.[1] ?? "Genre" } : null,
     filters.director.trim() ? { name: "director" as const, label: `Director: ${filters.director.trim()}` } : null,
     filters.decade ? { name: "decade" as const, label: `${filters.decade}s` } : null,
-    filters.minRating ? { name: "minRating" as const, label: `${filters.minRating}+ TMDb` } : null,
+    filters.minRating ? { name: "minRating" as const, label: `${filters.minRating}+ IMDb` } : null,
     filters.sort !== EMPTY_FILTERS.sort ? { name: "sort" as const, label: sortLabel(filters.sort) } : null,
   ].filter((item): item is { name: keyof SearchFilters; label: string } => Boolean(item));
 
@@ -160,62 +159,41 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
   return (
     <section className="search-panel" aria-labelledby="add-film-heading" aria-busy={loading}>
       <div className="discovery-heading"><div><p className="eyebrow">DISCOVER</p><h1 id="add-film-heading">Find your next film.</h1></div></div>
-      <label className="sr-only" htmlFor="film-search">Search by title</label>
-      <form className="search-row" onSubmit={(event) => { event.preventDefault(); void searchMovies(); }}>
-        <div className="search-input-wrap">
-          <input
-            ref={inputRef}
-            id="film-search"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by film title"
-            autoComplete="off"
-            enterKeyHint="search"
-          />
-          {query ? <button className="clear-search" type="button" onClick={clearSearch} aria-label="Clear search">×</button> : null}
+      <form className="discovery-toolbar" onSubmit={(event) => {
+        event.preventDefault();
+        event.currentTarget.querySelectorAll("details[open]").forEach((menu) => menu.removeAttribute("open"));
+        void searchMovies();
+      }}>
+        <div className="browse-controls" aria-label="Film filters">
+          <span className="browse-label">Browse by</span>
+          <FilterFields filters={filters} updateFilter={(name, value) => {
+            const nextFilters = { ...filters, [name]: value };
+            setFilters(nextFilters);
+            void searchMovies(nextFilters);
+          }} />
+          <details className="other-filters" onKeyDown={(event) => {
+            if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); }
+          }}>
+            <summary>Other <span aria-hidden="true">⌄</span></summary>
+            <div className="other-filter-panel">
+              <label htmlFor="director-filter">Director</label>
+              <input id="director-filter" type="text" value={filters.director} onChange={(event) => updateFilter("director", event.target.value)} placeholder="Director’s name" />
+              <button type="submit" disabled={loading}>Apply</button>
+            </div>
+          </details>
         </div>
-        <button type="submit" disabled={loading}>{loading ? "Searching…" : "Search"}</button>
-      </form>
-
-      <div className="advanced-search desktop-advanced-search" aria-label="Film filters">
-        <FilterFields filters={filters} updateFilter={updateFilter} />
-        <div className="advanced-actions">
-          <button type="button" className="filter-search-button" onClick={() => void searchMovies()} disabled={loading}>Search</button>
-          {activeFilterCount ? <button type="button" className="reset-filters" onClick={resetFilters}>Reset</button> : null}
-        </div>
-      </div>
-
-      <button className="mobile-filter-button" type="button" onClick={() => filterDialog.current?.showModal()}>
-        <FilterIcon />
-        <span>Filters</span>
-        {activeFilterCount ? <span className="filter-count">{activeFilterCount}</span> : null}
-      </button>
-
-      <dialog className="filter-dialog" ref={filterDialog} aria-labelledby="filter-dialog-title">
-        <button className="dialog-close" type="button" onClick={() => filterDialog.current?.close()} aria-label="Close filters">×</button>
-        <div className="filter-dialog-content">
-          <header className="details-heading">
-            <p>Discovery</p>
-            <h2 id="filter-dialog-title">Filter films</h2>
-          </header>
-          <FilterFields filters={filters} updateFilter={updateFilter} />
-          <div className="advanced-actions">
-            <button
-              type="button"
-              className="filter-search-button"
-              disabled={loading}
-              onClick={() => {
-                filterDialog.current?.close();
-                void searchMovies();
-              }}
-            >
-              Search
-            </button>
-            {activeFilterCount ? <button type="button" className="reset-filters" onClick={resetFilters}>Reset</button> : null}
+        <div className="toolbar-search">
+          <label htmlFor="film-search">Find a film</label>
+          <div className="search-input-wrap">
+            <input ref={inputRef} id="film-search" type="search" value={query}
+              onChange={(event) => setQuery(event.target.value)} placeholder="Search by title"
+              autoComplete="off" enterKeyHint="search" />
+            {query ? <button className="clear-search" type="button" onClick={clearSearch} aria-label="Clear search">×</button> : null}
           </div>
+          <button className="toolbar-submit" type="submit" disabled={loading} aria-label="Search films">{loading ? "…" : "Search"}</button>
         </div>
-      </dialog>
+        {activeFilterCount ? <button type="button" className="reset-filters" onClick={resetFilters}>Reset</button> : null}
+      </form>
 
       {activeFilterChips.length ? (
         <div className="active-filter-chips" aria-label="Active filters">
@@ -266,58 +244,37 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
 
 function FilterFields({ filters, updateFilter }: { filters: SearchFilters; updateFilter: (name: keyof SearchFilters, value: string) => void }) {
   return (
-    <div className="advanced-fields">
-      <label>
-        <span>Genre</span>
-        <select value={filters.genre} onChange={(event) => updateFilter("genre", event.target.value)}>
-          <option value="">Any genre</option>
-          {GENRES.map(([id, name]) => <option value={id} key={id}>{name}</option>)}
-        </select>
-      </label>
-      <label>
-        <span>Director</span>
-        <input type="text" value={filters.director} onChange={(event) => updateFilter("director", event.target.value)} placeholder="For example: Sofia Coppola" />
-      </label>
-      <label>
-        <span>Decade</span>
-        <select value={filters.decade} onChange={(event) => updateFilter("decade", event.target.value)}>
-          <option value="">Any decade</option>
-          {[2020, 2010, 2000, 1990, 1980, 1970, 1960, 1950, 1940, 1930, 1920].map((decade) => <option value={decade} key={decade}>{decade}s</option>)}
-        </select>
-      </label>
-      <label>
-        <span>Minimum rating</span>
-        <select value={filters.minRating} onChange={(event) => updateFilter("minRating", event.target.value)}>
-          <option value="">Any rating</option>
-          <option value="6">6+ on TMDb</option>
-          <option value="7">7+ on TMDb</option>
-          <option value="8">8+ on TMDb</option>
-        </select>
-      </label>
-      <label>
-        <span>Sort by</span>
-        <select value={filters.sort} onChange={(event) => updateFilter("sort", event.target.value)}>
-          <option value="popularity.desc">Most popular</option>
-          <option value="vote_average.desc">Highest rated</option>
-          <option value="primary_release_date.desc">Newest first</option>
-          <option value="primary_release_date.asc">Oldest first</option>
-        </select>
-      </label>
+    <div className="browse-selects">
+      <select aria-label="Decade" value={filters.decade} onChange={(event) => updateFilter("decade", event.target.value)}>
+        <option value="">Decade</option>
+        {[2020, 2010, 2000, 1990, 1980, 1970, 1960, 1950, 1940, 1930, 1920].map((decade) => <option value={decade} key={decade}>{decade}s</option>)}
+      </select>
+      <select aria-label="Minimum rating" value={filters.minRating} onChange={(event) => updateFilter("minRating", event.target.value)}>
+        <option value="">Rating</option>
+        <option value="6">6+ on IMDb</option>
+        <option value="7">7+ on IMDb</option>
+        <option value="8">8+ on IMDb</option>
+      </select>
+      <select aria-label="Sort by" value={filters.sort} onChange={(event) => updateFilter("sort", event.target.value)}>
+        <option value="popularity.desc">Popular</option>
+        <option value="imdb_rating.desc">Highest rated</option>
+        <option value="primary_release_date.desc">Newest first</option>
+        <option value="primary_release_date.asc">Oldest first</option>
+      </select>
+      <select aria-label="Genre" value={filters.genre} onChange={(event) => updateFilter("genre", event.target.value)}>
+        <option value="">Genre</option>
+        {GENRES.map(([id, name]) => <option value={id} key={id}>{name}</option>)}
+      </select>
     </div>
   );
 }
 
 function sortLabel(sort: string) {
-  if (sort === "vote_average.desc") return "Highest rated";
+  if (sort === "imdb_rating.desc") return "Highest rated";
   if (sort === "primary_release_date.desc") return "Newest first";
   if (sort === "primary_release_date.asc") return "Oldest first";
   return "Most popular";
 }
-
-function FilterIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>;
-}
-
 
 function SearchSkeleton() {
   return (

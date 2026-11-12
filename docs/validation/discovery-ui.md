@@ -1,0 +1,20 @@
+# Discovery and film action UI — BLA-39
+
+The discovery toolbar groups the existing decade, minimum IMDb rating, sorting and genre controls beside title search. Director search is under Other. Changing a select applies the current filters; title and director searches use explicit submit buttons. Mobile puts title search above a two-column filter grid. The reference service filter would require provider support and is outside this UI change.
+
+Corrected the existing rating labels and highest-rated option to use IMDb and `imdb_rating.desc`, matching the current API. Discovery coverage and provider behavior are unchanged.
+
+Film actions now stay in normal document flow below the sticky site navigation, with a primary watched action and a distinct remove action. Sonner dismiss buttons have equal dimensions and an expanded hit area.
+
+## Local verification
+
+- ESLint and TypeScript passed. All 28 existing unit tests and the production Webpack build passed.
+- Browser verification used a new local-only Supabase account and real provider responses on port 3002.
+- Desktop toolbar and film action presentation inspected. Scrolling kept the header at the top above film content.
+- Mobile widths 390 and 320 had no horizontal overflow. Mobile selects and search submit have 44px minimum height.
+- Title search updated the URL to `?query=Inception`. Changing decade and highest-rated sorting updated it to `?decade=2010&sort=imdb_rating.desc`.
+- The production build also passed genre selection and Reset in the browser with no reported JavaScript errors.
+- Other supports Escape with focus returned to its summary. Adding a film and marking it watched succeeded. The resulting toast dismiss control measured 24x24px with 50% radius and responded to click.
+- Some live IMDb lookups reported temporary unavailability, which the existing status message displayed.
+
+No production data or deployment was changed.
