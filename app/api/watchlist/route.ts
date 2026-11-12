@@ -99,6 +99,30 @@ export async function PATCH(request: NextRequest) {
   const id = Number(request.nextUrl.searchParams.get("id"));
   if (!Number.isSafeInteger(id) || id <= 0) return NextResponse.json({ error: "Invalid film id." }, { status: 400 });
 
+  const undoWatchedAt = request.nextUrl.searchParams.get("undoWatchedAt");
+  if (undoWatchedAt !== null) {
+    if (!Number.isFinite(Date.parse(undoWatchedAt))) {
+      return NextResponse.json({ error: "Invalid watched date." }, { status: 400 });
+    }
+    const { data, error } = await auth.supabase
+      .from("watchlist_movies")
+      .update({ watched_at: null })
+      .eq("watchlist_id", auth.watchlistId)
+      .eq("id", id)
+      .eq("watched_at", undoWatchedAt)
+      .select("id")
+      .maybeSingle();
+    if (error) return databaseError(error);
+    if (data) return NextResponse.json({ ok: true });
+
+    // A retried undo succeeds when the film is already back on the Watchlist.
+    const current = await auth.supabase.from("watchlist_movies")
+      .select("watched_at").eq("watchlist_id", auth.watchlistId).eq("id", id).maybeSingle();
+    if (current.error) return databaseError(current.error);
+    if (current.data && current.data.watched_at === null) return NextResponse.json({ ok: true });
+    return NextResponse.json({ error: "The film’s watched status has changed. Refresh and try again." }, { status: 409 });
+  }
+
   const { data, error } = await auth.supabase
     .from("watchlist_movies")
     .update({ watched_at: new Date().toISOString() })
@@ -121,7 +145,11 @@ async function authenticatedClient(request: NextRequest) {
   const userId = data?.claims?.sub;
   if (error || !userId) return null;
   const watchlists = await ensureWatchlists(supabase, userId);
-  const watchlist = selectWatchlist(watchlists, request.cookies.get("insieme-watchlist")?.value);
+  const requestedWatchlistId = request.nextUrl.searchParams.get("watchlistId");
+  const watchlist = requestedWatchlistId
+    ? watchlists.find((item) => item.id === requestedWatchlistId)
+    : selectWatchlist(watchlists, request.cookies.get("insieme-watchlist")?.value);
+  if (!watchlist) return null;
   return { supabase, userId, watchlistId: watchlist.id };
 }
 

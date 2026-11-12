@@ -24,3 +24,11 @@ No production data or deployment was changed.
 All native selects, Other, the Watchlist switcher, and Watchlist manager disclosures share one chevron geometry. Open disclosures rotate it upward. History and Watchlist headings no longer collapse their contents. Discovery omits result counts and the general partial-rating warning, while individual films retain their rating availability labels and API responses retain the unavailable count.
 
 The film return link stays below the sticky navigation while scrolling. A ResizeObserver tracks header height so it also clears the taller mobile navigation. Browser checks confirmed 12px clearance on desktop (header bottom 76px, link top 88px) and mobile (181px and 193px), no mobile horizontal overflow, and successful return to `/?view=history`.
+
+## Watchlist hover action and undo
+
+Watchlist cards expose Mark as watched on hover or keyboard focus. Touch layouts always display the action below the film information. The success toast offers Undo for eight seconds, including when marking watched from film details. Toast surfaces, icons, close controls and actions follow the site palette in both themes.
+
+Undo clears only the matching watched timestamp on the existing film row, preserving identifiers, reviews, personal scores and added order. The request names the original Watchlist and verifies membership independently of the current selection cookie. A repeated undo of an already-restored film succeeds; a stale timestamp after another watch transition returns 409. No migration is required.
+
+The auth integration script now covers invalid timestamps, stale undo, repeated undo, non-member rejection, a changed selection cookie and retained review/rating data. It passed against local Supabase. Browser checks covered desktop hover, moving Inception to History, restoring it through Undo, mobile always-visible action, light/dark toast surfaces, a 44px mobile Undo button and no horizontal overflow or browser JavaScript errors. ESLint, TypeScript and all 28 unit tests passed.

@@ -37,6 +37,7 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
   const [watchlistError, setWatchlistError] = useState("");
   const [mutationPending, setMutationPending] = useState(false);
   const addInFlight = useRef(false);
+  const watchedInFlight = useRef(false);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(initialMovie);
   const [pickerActive, setPickerActive] = useState(false);
   const pickerCycle = useRef<{ watchlistId: string; seen: number[] }>({ watchlistId, seen: [] });
@@ -340,18 +341,51 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
   }
 
   async function markWatched(movie: Movie) {
-    if (mutationPending || watchlistError) return;
+    if (mutationPending || watchedInFlight.current || watchlistError || listAction !== null) return;
+    watchedInFlight.current = true;
+    const originalIndex = watchlist.findIndex((item) => item.id === movie.id);
     setMutationPending(true);
     setWatchlist((current) => current.filter((item) => item.id !== movie.id));
     try {
       const watchedAt = await markMovieWatched(movie.id);
       setHistory((current) => [{ ...movie, watchedAt }, ...current.filter((item) => item.id !== movie.id)]);
-      toast.success(`Marked “${movie.title}” as watched`);
+      let undoRequested = false;
+      toast.success(`Moved “${movie.title}” to History`, {
+        duration: 8000,
+        action: {
+          label: "Undo",
+          onClick: () => {
+            if (undoRequested) return;
+            undoRequested = true;
+            void undoWatched(movie, watchedAt, originalIndex);
+          },
+        },
+      });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "The film could not be marked as watched.";
       toast.error(errorMessage);
       void refreshWatchlist().catch(() => toast.error("The Watchlist could not be refreshed.", { id: "watchlist-refresh" }));
-    } finally { setMutationPending(false); }
+    } finally { watchedInFlight.current = false; setMutationPending(false); }
+  }
+
+  async function undoWatched(movie: Movie, watchedAt: string, originalIndex: number) {
+    try {
+      const params = new URLSearchParams({ id: String(movie.id), watchlistId, undoWatchedAt: watchedAt });
+      const response = await fetch(`/api/watchlist?${params}`, { method: "PATCH" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "The film could not be returned to the Watchlist.");
+      setHistory((current) => current.filter((item) => item.id !== movie.id));
+      setWatchlist((current) => {
+        if (current.some((item) => item.id === movie.id)) return current;
+        const restored = [...current];
+        restored.splice(Math.max(0, Math.min(originalIndex, restored.length)), 0, movie);
+        return restored;
+      });
+      toast.success(`“${movie.title}” is back on the Watchlist`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "The film could not be returned to the Watchlist.");
+      void refreshWatchlist().catch(() => toast.error("The Watchlist could not be refreshed.", { id: "watchlist-refresh" }));
+    }
   }
 
   function removeMovie(movie: Movie) {
@@ -728,7 +762,7 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
               <ul className="film-grid">
                 {watchlist.map((movie) => (
                     <li
-                      className="group"
+                      className="group watchlist-card"
                       key={movie.id}
                     >
                       <Link
@@ -742,6 +776,13 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
                           <span className="film-meta">{movie.year || "Year unknown"}{movie.ratingSource !== "legacy" ? ` · ${formatMovieRating(movie)}` : ""}</span>
                         </span>
                       </Link>
+                      <div className="watchlist-card-actions">
+                        <button type="button" disabled={mutationPending || Boolean(watchlistError) || listAction !== null}
+                          onClick={() => void markWatched(movie)} aria-label={`Mark ${movie.title} as watched`}>
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+                          Mark as watched
+                        </button>
+                      </div>
                     </li>
                   ))}
               </ul>
