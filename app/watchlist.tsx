@@ -528,69 +528,89 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
     }
   }
 
+  const savedFilm = watchlist.some(movie => movie.id === selectedMovie?.id);
+  const watchedEntry = history.find(movie => movie.id === selectedMovie?.id);
+  const historyByMonth = new Map<string, HistoryMovie[]>();
+  for (const movie of history) {
+    const month = monthFormat.format(new Date(movie.watchedAt));
+    const group = historyByMonth.get(month);
+    if (group) group.push(movie);
+    else historyByMonth.set(month, [movie]);
+  }
+
   const filmContent = selectedMovie ? (
           <div className="details-content">
-            <header className="details-heading">
-              <p>{pickerActive ? "Your Watchlist pick" : "Film details"}</p>
-              {film ? <h1 id="details-title">{selectedMovie.title}</h1> : <h2 id="details-title">{selectedMovie.title}</h2>}
-              {details?.tagline ? <p className="tagline">{details.tagline}</p> : null}
-            </header>
-
-            <div className="film-hero">
+            <div className="film-intro">
               <FilmPoster movie={selectedMovie} eager />
-              {details?.backdrops[0] ? <Image className="film-backdrop" src={details.backdrops[0]} alt={`Scene from ${selectedMovie.title}`} width={1280} height={720} sizes="(max-width: 700px) 66vw, 70vw" loading="eager" /> : <div className="film-hero-summary"><p>{selectedMovie.overview}</p></div>}
-            </div>
-            {pickerActive && watchlist.length > 1 ? (
-              <div className="picker-actions">
-                <p>Every film gets a turn before repeats.</p>
-                <button className="pick-film-button" type="button" onClick={chooseFilm} disabled={detailsLoading}>Pick another</button>
-              </div>
-            ) : null}
+              <header className="details-heading">
+                <p>{pickerActive ? "Your Watchlist pick" : "Film details"}</p>
+                {film ? <h1 id="details-title">{selectedMovie.title}</h1> : <h2 id="details-title">{selectedMovie.title}</h2>}
+                {details?.tagline ? <p className="tagline">{details.tagline}</p> : null}
+              </header>
+              <div className="film-brief">
+                {details ? (
+                  <>
+                    <dl className="details-facts">
+                      {details.releaseDate ? <div><dt>Released</dt><dd>{formatDate(details.releaseDate)}</dd></div> : null}
+                      {details.runtime ? <div><dt>Runtime</dt><dd>{formatRuntime(details.runtime)}</dd></div> : null}
+                      <div><dt>IMDb rating</dt><dd>{formatImdbRating({ rating: details.imdbRating, ratingStatus: details.ratingStatus })}</dd></div>
+                      {details.director ? <div><dt>Director</dt><dd>{details.director}</dd></div> : null}
+                    </dl>
 
-            <p className="film-list-context">Saving to <strong>{currentWatchlist.name}</strong>{pageFilmWatched ? " · Watched" : ""}</p>
-            {!watchlist.some((movie) => movie.id === selectedMovie.id) && !history.some((movie) => movie.id === selectedMovie.id) ? <div className="details-actions"><button className="details-watched-button" type="button" disabled={!ready || Boolean(watchlistError) || mutationPending} onClick={() => void addMovie(selectedMovie)}>Add to Watchlist</button></div> : null}
-            {watchlist.some((movie) => movie.id === selectedMovie.id) ? (
-              <div className="details-actions">
-                <button
-                  className="details-watched-button"
-                  disabled={mutationPending || Boolean(watchlistError)}
-                  type="button"
-                  onClick={() => {
-                    detailsDialog.current?.close();
-                    void markWatched(selectedMovie);
-                  }}
-                >
-                  Mark as watched
-                </button>
-                <button
-                  className="details-remove-button"
-                  disabled={mutationPending || Boolean(watchlistError)}
-                  type="button"
-                  onClick={() => {
-                    detailsDialog.current?.close();
-                    removeMovie(selectedMovie);
-                  }}
-                >
-                  Remove from Watchlist
-                </button>
+                    {details.genres.length ? <p className="genre-list" aria-label="Genres">{details.genres.map((genre) => <span key={genre}>{genre}</span>)}</p> : null}
+
+                  </>
+                ) : null}
+                <p className="film-story">{details?.overview || selectedMovie.overview || "No description is available."}</p>
+                {pickerActive && watchlist.length > 1 ? (
+                  <div className="picker-actions">
+                    <p>Every film gets a turn before repeats.</p>
+                    <button className="pick-film-button" type="button" onClick={chooseFilm} disabled={detailsLoading}>Pick another</button>
+                  </div>
+                ) : null}
+
+                <p className="film-list-context">
+                  {watchedEntry ? `Watched ${formatWatchedDate(watchedEntry.watchedAt)} · ` : savedFilm ? "In " : "Current Watchlist · "}
+                  <strong>{currentWatchlist.name}</strong>
+                  {watchedEntry && details ? <> · <a href="#reviews-title">Reviews</a></> : null}
+                </p>
+                {!savedFilm && !watchedEntry ? <div className="details-actions"><button className="details-watched-button" type="button" disabled={!ready || Boolean(watchlistError) || mutationPending} onClick={() => void addMovie(selectedMovie)}>Add to Watchlist</button></div> : null}
+                {savedFilm ? (
+                  <div className="details-actions">
+                    <button
+                      className="details-watched-button"
+                      disabled={mutationPending || Boolean(watchlistError)}
+                      type="button"
+                      onClick={() => {
+                        detailsDialog.current?.close();
+                        void markWatched(selectedMovie);
+                      }}
+                    >
+                      Mark as watched
+                    </button>
+                    <button
+                      className="details-remove-button"
+                      disabled={mutationPending || Boolean(watchlistError)}
+                      type="button"
+                      onClick={() => {
+                        detailsDialog.current?.close();
+                        removeMovie(selectedMovie);
+                      }}
+                    >
+                      Remove from Watchlist
+                    </button>
+                  </div>
+                ) : null}
+
               </div>
-            ) : null}
+            </div>
 
             {detailsLoading ? <div className="details-state" role="status"><span className="details-spinner" aria-hidden="true" />Loading film details…</div> : null}
             {detailsError ? <p className="details-state details-error" role="alert">{detailsError}</p> : null}
 
             {details ? (
               <>
-                <dl className="details-facts">
-                  {details.releaseDate ? <div><dt>Released</dt><dd>{formatDate(details.releaseDate)}</dd></div> : null}
-                  {details.runtime ? <div><dt>Runtime</dt><dd>{formatRuntime(details.runtime)}</dd></div> : null}
-                  <div><dt>IMDb rating</dt><dd>{formatImdbRating({ rating: details.imdbRating, ratingStatus: details.ratingStatus })}</dd></div>
-                  {details.director ? <div><dt>Director</dt><dd>{details.director}</dd></div> : null}
-                </dl>
-
-                {details.genres.length ? <p className="genre-list" aria-label="Genres">{details.genres.map((genre) => <span key={genre}>{genre}</span>)}</p> : null}
-
-                {history.some((movie) => movie.id === selectedMovie.id) ? (
+                {watchedEntry ? (
                   <ReviewsPanel
                     reviews={reviews}
                     loading={reviewsLoading}
@@ -604,11 +624,6 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
                     onDelete={() => void deleteReview()}
                   />
                 ) : null}
-
-                <section className="details-section">
-                  <h3>Story</h3>
-                  <p>{details.overview || selectedMovie.overview || "No description is available."}</p>
-                </section>
 
                 {details.cast.length ? (
                   <section className="details-section">
@@ -698,7 +713,12 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
       </div>
 
       <section hidden={Boolean(film) || view !== "watchlist"} className="list-section" aria-labelledby="watchlist-heading">
-        <p className="eyebrow">YOUR SHARED SHORTLIST</p>
+        <div className="list-members" aria-label="Watchlist members">
+          <span className="member-stack" aria-hidden="true">
+            {members.slice(0, 3).map(({ profile: member }) => <ProfileAvatar key={member.userId} displayName={member.displayName} small />)}
+          </span>
+          <span>{members.slice(0, 3).map(member => member.profile.displayName).join(", ")}{members.length > 3 ? ` +${members.length - 3}` : ""}</span>
+        </div>
         <div className="list-heading">
           <h2 id="watchlist-heading" tabIndex={-1}>
             <button
@@ -775,31 +795,39 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
         <div id="history-content" className={`collapsible-panel${historyOpen ? "" : " is-collapsed"}`} aria-hidden={!historyOpen} inert={!historyOpen}>
           <div className="collapsible-inner">
             {watchlistError ? null : history.length ? (
-              <ul className="film-grid history-grid">
-                {history.map((movie) => (
-                    <li
-                      className="group history-card"
-                      key={movie.id}
-                    >
-                      <Link
-                        className="film-details-trigger"
-                        href={filmHref(movie.id)}
-                        aria-label={`View details for ${movie.title}`}
-                      >
-                        <FilmPoster movie={movie} />
-                        <span className="film-info">
-                          <span className="film-title" title={movie.title}>{movie.title}</span>
-                          <span className="film-meta">Watched {formatWatchedDate(movie.watchedAt)}</span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-              </ul>
+              <div className="history-months">
+                {Array.from(historyByMonth, ([month, movies]) => (
+                  <section key={month} aria-label={month}>
+                    <h3>{month}</h3>
+                    <ul className="film-grid history-grid">
+                      {movies.map((movie) => (
+                          <li
+                            className="group history-card"
+                            key={movie.id}
+                          >
+                            <Link
+                              className="film-details-trigger"
+                              href={filmHref(movie.id)}
+                              aria-label={`View details for ${movie.title}`}
+                            >
+                              <FilmPoster movie={movie} />
+                              <span className="film-info">
+                                <span className="film-title" title={movie.title}>{movie.title}</span>
+                                <span className="film-meta">Watched {formatWatchedDate(movie.watchedAt)}</span>
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
             ) : (
               <div className="empty-state">
                 <span className="empty-state-icon empty-state-list-icon" aria-hidden="true">◷</span>
                 <strong>No watched films yet</strong>
                 <span>Films you mark as watched will appear here.</span>
+                <button type="button" onClick={() => setView("watchlist")}>Open Watchlist</button>
               </div>
             )}
           </div>
@@ -893,6 +921,8 @@ async function markMovieWatched(id: number) {
 function formatDate(date: string) {
   return new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${date}T00:00:00`));
 }
+
+const monthFormat = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
 
 function formatWatchedDate(date: string) {
   return new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" }).format(new Date(date));

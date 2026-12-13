@@ -30,16 +30,13 @@ endMembership: () => Promise<void>;
         <button className="dialog-close" type="button" onClick={() => managerDialog.current?.close()} aria-label="Close Watchlist manager">×</button>
         <div className="manager-content">
           <header className="details-heading">
-            <p>Watchlists</p>
             <h2 id="watchlist-manager-title">Manage Watchlists</h2>
-            <p className="tagline">Choose a list, invite a friend, or start a new one.</p>
           </header>
 
           <section className="manager-section" aria-labelledby="your-watchlists-title">
             <div className="manager-section-heading">
               <div>
                 <h3 id="your-watchlists-title">Your Watchlists</h3>
-                <p>Switch between the lists you belong to.</p>
               </div>
             </div>
             <div className="manager-list">
@@ -48,7 +45,6 @@ endMembership: () => Promise<void>;
                   <div>
                     <strong>{item.name}</strong>
                     {item.id === watchlistId ? <span className="manager-current-label">Current</span> : null}
-                    <span className="manager-role-label">{item.role === "owner" ? "Owner" : "Member"}</span>
                   </div>
                   {item.id !== watchlistId ? (
                     <button type="button" onClick={() => void selectList(item.id)} disabled={listAction !== null}>Use list</button>
@@ -62,7 +58,6 @@ endMembership: () => Promise<void>;
             <div className="manager-section-heading">
               <div>
                 <h3 id="watchlist-members-title">Members</h3>
-                <p>People who share this Watchlist.</p>
               </div>
               <button type="button" onClick={() => void copyInvitation()} disabled={listAction !== null}>
                 {listAction === "invite" ? "Copying…" : "Copy invite link"}

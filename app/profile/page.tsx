@@ -16,11 +16,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const { error, saved } = await searchParams;
   return (
     <main className="profile-page">
-      <Link href="/" className="back-link">Back to Watchlist</Link>
+      <Link href="/?view=watchlist" className="back-link">Back to Watchlist</Link>
       <section className="profile-card" aria-labelledby="profile-title">
         <ProfileAvatar displayName={profile.displayName} />
         <div>
-          <p className="profile-kicker">Profile settings</p>
           <h1 id="profile-title">Your profile</h1>
         </div>
         <ProfileForm displayName={profile.displayName} error={error} saved={saved === "1"} />

@@ -46,6 +46,13 @@ export function ReviewsPanel({ reviews, loading, error, text, rating, saving, on
         />
         <div className="review-rating-field">
           <span className="review-rating-label">Rating <span>(optional)</span></span>
+          <select className="touch-rating" aria-label="Your rating" disabled={saving || loading}
+            value={rating ?? ""} onChange={event => onRatingChange(event.target.value ? Number(event.target.value) : null)}>
+            <option value="">No rating</option>
+            {Array.from({ length: 10 }, (_, index) => (
+              <option key={index} value={index + 1}>{formatReviewRating(index + 1)}</option>
+            ))}
+          </select>
           <StarRating value={rating} onChange={onRatingChange} disabled={saving || loading} />
         </div>
         <div className="review-actions">
@@ -127,8 +134,8 @@ function StarIcon({ className }: { className: string }) {
     <svg className={className} viewBox="0 0 24 24" focusable="false" aria-hidden="true">
       <defs>
         <linearGradient id={halfStarId} x1="0" x2="1">
-          <stop offset="50%" stopColor="#e6aa2f" />
-          <stop offset="50%" stopColor="#ded8ca" />
+          <stop offset="50%" stopColor="var(--accent)" />
+          <stop offset="50%" stopColor="var(--border)" />
         </linearGradient>
       </defs>
       <path fill={isHalf ? `url(#${halfStarId})` : "currentColor"} d="m12 2.7 2.85 5.77 6.37.93-4.61 4.49 1.09 6.34L12 17.23 6.3 20.23l1.09-6.34L2.78 9.4l6.37-.93L12 2.7Z" />

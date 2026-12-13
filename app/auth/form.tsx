@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { InsiemeLogo } from "@/app/logo";
 import { ThemeToggle } from "@/app/theme-toggle";
@@ -16,9 +17,8 @@ type AuthFormProps = {
 export function AuthForm({ title, action, submitLabel, error, message, next, showDisplayName = false, children }: AuthFormProps) {
   return (
     <main className="auth-shell">
-      <aside className="auth-intro"><div className="auth-brand"><InsiemeLogo /></div><p className="eyebrow">FILMS, TOGETHER</p><h2>A good film.<br />Better company.</h2><p>Discover your next film. Keep a Watchlist together. Make a night of it.</p><ThemeToggle /></aside>
+      <aside className="auth-intro"><div className="auth-brand"><InsiemeLogo /></div><h2>A good film. <br />Better company.</h2><p>Choose your next film together.</p><Link className="auth-demo-link" href="/demo">Explore the sample Watchlist →</Link><ThemeToggle /></aside>
       <section className="auth-card">
-        <p className="eyebrow">YOUR NEXT FILM STARTS HERE</p>
         <h1>{title}</h1>
         {error ? <p className="auth-error" role="alert">{error}</p> : null}
         {message ? <p className="auth-message" role="status">{message}</p> : null}
@@ -28,7 +28,7 @@ export function AuthForm({ title, action, submitLabel, error, message, next, sho
           <label htmlFor="email">Email</label>
           <input id="email" name="email" type="email" autoComplete="email" required />
           <label htmlFor="password">Password</label>
-          <input id="password" name="password" type="password" autoComplete="current-password" minLength={8} required />
+          <input id="password" name="password" type="password" autoComplete={showDisplayName ? "new-password" : "current-password"} minLength={8} required />
           <button type="submit">{submitLabel}</button>
         </form>
         <div className="auth-switch">{children}</div>

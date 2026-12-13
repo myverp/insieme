@@ -44,7 +44,8 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
   const initialParams = useRef(params.toString());
   const [visibleCount, setVisibleCount] = useState(12);
   const [query, setQuery] = useState(params.get("query") ?? "");
-  const [filters, setFilters] = useState<SearchFilters>(() => ({ genre: params.get("genre") ?? "", director: params.get("director") ?? "", decade: params.get("decade") ?? "", minRating: params.get("minRating") ?? "", sort: params.get("sort") ?? EMPTY_FILTERS.sort }));
+  const [filters, setFilters] = useState<SearchFilters>(() => ({ genre: params.get("genre") ?? "", director: params.get("director") ?? "", decade: params.get("decade") ?? "", minRating: params.get("minRating") ?? "", sort: params.get("sort") === "vote_average.desc" ? "imdb_rating.desc" : params.get("sort") ?? EMPTY_FILTERS.sort }));
+  const [draftFilters, setDraftFilters] = useState(filters);
   const [results, setResults] = useState<Movie[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -56,7 +57,9 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
   useEffect(() => {
     const request = new AbortController();
     searchRequest.current = request;
-    fetch(`/api/movies?${initialParams.current}`, { signal: request.signal }).then(async (response) => {
+    const initial = new URLSearchParams(initialParams.current);
+    if (initial.get("sort") === "vote_average.desc") initial.set("sort", "imdb_rating.desc");
+    fetch(`/api/movies?${initial}`, { signal: request.signal }).then(async (response) => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Film discovery is unavailable.");
       setResults(data.movies ?? []);
@@ -127,12 +130,7 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
   }
 
   function updateFilter(name: keyof SearchFilters, value: string) {
-    setFilters((current) => ({ ...current, [name]: value }));
-  }
-
-  function resetFilters() {
-    setFilters(EMPTY_FILTERS);
-    void searchMovies(EMPTY_FILTERS);
+    setDraftFilters((current) => ({ ...current, [name]: value }));
   }
 
   const activeFilterCount = [
@@ -147,7 +145,7 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
     filters.genre ? { name: "genre" as const, label: GENRES.find(([id]) => String(id) === filters.genre)?.[1] ?? "Genre" } : null,
     filters.director.trim() ? { name: "director" as const, label: `Director: ${filters.director.trim()}` } : null,
     filters.decade ? { name: "decade" as const, label: `${filters.decade}s` } : null,
-    filters.minRating ? { name: "minRating" as const, label: `${filters.minRating}+ TMDb` } : null,
+    filters.minRating ? { name: "minRating" as const, label: `${filters.minRating}+ IMDb` } : null,
     filters.sort !== EMPTY_FILTERS.sort ? { name: "sort" as const, label: sortLabel(filters.sort) } : null,
   ].filter((item): item is { name: keyof SearchFilters; label: string } => Boolean(item));
 
@@ -159,7 +157,7 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
 
   return (
     <section className="search-panel" aria-labelledby="add-film-heading" aria-busy={loading}>
-      <div className="discovery-heading"><div><p className="eyebrow">DISCOVER</p><h1 id="add-film-heading">Find your next film.</h1></div></div>
+      <div className="discovery-heading"><h1 id="add-film-heading">Find your next film.</h1></div>
       <label className="sr-only" htmlFor="film-search">Search by title</label>
       <form className="search-row" onSubmit={(event) => { event.preventDefault(); void searchMovies(); }}>
         <div className="search-input-wrap">
@@ -176,21 +174,13 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
           {query ? <button className="clear-search" type="button" onClick={clearSearch} aria-label="Clear search">×</button> : null}
         </div>
         <button type="submit" disabled={loading}>{loading ? "Searching…" : "Search"}</button>
+        <button type="button" className="filter-trigger" aria-haspopup="dialog" onClick={() => {
+          setDraftFilters(filters);
+          filterDialog.current?.showModal();
+        }}>
+          <FilterIcon /> Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
+        </button>
       </form>
-
-      <div className="advanced-search desktop-advanced-search" aria-label="Film filters">
-        <FilterFields filters={filters} updateFilter={updateFilter} />
-        <div className="advanced-actions">
-          <button type="button" className="filter-search-button" onClick={() => void searchMovies()} disabled={loading}>Search</button>
-          {activeFilterCount ? <button type="button" className="reset-filters" onClick={resetFilters}>Reset</button> : null}
-        </div>
-      </div>
-
-      <button className="mobile-filter-button" type="button" onClick={() => filterDialog.current?.showModal()}>
-        <FilterIcon />
-        <span>Filters</span>
-        {activeFilterCount ? <span className="filter-count">{activeFilterCount}</span> : null}
-      </button>
 
       <dialog className="filter-dialog" ref={filterDialog} aria-labelledby="filter-dialog-title">
         <button className="dialog-close" type="button" onClick={() => filterDialog.current?.close()} aria-label="Close filters">×</button>
@@ -199,21 +189,19 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
             <p>Discovery</p>
             <h2 id="filter-dialog-title">Filter films</h2>
           </header>
-          <FilterFields filters={filters} updateFilter={updateFilter} />
-          <div className="advanced-actions">
-            <button
-              type="button"
-              className="filter-search-button"
-              disabled={loading}
-              onClick={() => {
-                filterDialog.current?.close();
-                void searchMovies();
-              }}
-            >
-              Search
-            </button>
-            {activeFilterCount ? <button type="button" className="reset-filters" onClick={resetFilters}>Reset</button> : null}
-          </div>
+          <form onSubmit={event => {
+            event.preventDefault();
+            setFilters(draftFilters);
+            filterDialog.current?.close();
+            void searchMovies(draftFilters);
+          }}>
+            <FilterFields filters={draftFilters} updateFilter={updateFilter} />
+            <p className="filter-scope">IMDb filters and sorting apply to the films loaded for this search.</p>
+            <div className="advanced-actions">
+              <button type="submit" className="filter-search-button" disabled={loading}>Apply filters</button>
+              <button type="button" className="reset-filters" onClick={() => setDraftFilters(EMPTY_FILTERS)}>Reset</button>
+            </div>
+          </form>
         </div>
       </dialog>
 
@@ -227,7 +215,7 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
         </div>
       ) : null}
 
-      {message && !loading ? <p className="status" role="status">{message}</p> : null}
+      {message && !loading && !searchError && (results.length > 0 || !searchAttempted) ? <p className="status" role="status">{message}</p> : null}
       {loading || results.length || searchAttempted ? (
         <div className="results-block">
           <div className="results-heading"><h2>{searchAttempted ? "Search results" : "Popular films"}</h2>{results.length ? <span aria-live="polite">{Math.min(visibleCount, results.length)} of {results.length} found</span> : null}</div>
@@ -254,7 +242,8 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
             <div className={`search-empty${searchError ? " search-empty-error" : ""}`} role={searchError ? "alert" : "status"}>
               <span className="empty-state-icon" aria-hidden="true">{searchError ? "!" : "⌕"}</span>
               <strong>{searchError ? "Search unavailable" : "No films found"}</strong>
-              <span>{searchError ? message : "Try a different title or loosen your filters."}</span>
+              <span>{message && message !== "No films found." ? message : "Try a different title or loosen your filters."}</span>
+              {searchError ? <button type="button" onClick={() => void searchMovies()}>Try again</button> : null}
             </div>
           )}
         </div>
@@ -286,19 +275,19 @@ function FilterFields({ filters, updateFilter }: { filters: SearchFilters; updat
         </select>
       </label>
       <label>
-        <span>Minimum rating</span>
+        <span>Minimum IMDb rating</span>
         <select value={filters.minRating} onChange={(event) => updateFilter("minRating", event.target.value)}>
           <option value="">Any rating</option>
-          <option value="6">6+ on TMDb</option>
-          <option value="7">7+ on TMDb</option>
-          <option value="8">8+ on TMDb</option>
+          <option value="6">6+ on IMDb</option>
+          <option value="7">7+ on IMDb</option>
+          <option value="8">8+ on IMDb</option>
         </select>
       </label>
       <label>
         <span>Sort by</span>
         <select value={filters.sort} onChange={(event) => updateFilter("sort", event.target.value)}>
           <option value="popularity.desc">Most popular</option>
-          <option value="vote_average.desc">Highest rated</option>
+          <option value="imdb_rating.desc">Highest rated</option>
           <option value="primary_release_date.desc">Newest first</option>
           <option value="primary_release_date.asc">Oldest first</option>
         </select>
@@ -308,7 +297,7 @@ function FilterFields({ filters, updateFilter }: { filters: SearchFilters; updat
 }
 
 function sortLabel(sort: string) {
-  if (sort === "vote_average.desc") return "Highest rated";
+  if (sort === "imdb_rating.desc") return "Highest rated";
   if (sort === "primary_release_date.desc") return "Newest first";
   if (sort === "primary_release_date.asc") return "Oldest first";
   return "Most popular";

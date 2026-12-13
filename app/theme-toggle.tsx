@@ -3,7 +3,7 @@
 export function ThemeToggle() {
   function toggleTheme() {
     const dark = document.documentElement.dataset.theme === "dark"
-      || (!document.documentElement.dataset.theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      || (document.documentElement.dataset.theme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
     const theme = dark ? "light" : "dark";
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem("insieme-theme", theme); } catch { /* The theme still works when storage is unavailable. */ }

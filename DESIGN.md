@@ -28,15 +28,15 @@ Appearance belongs in personal Profile settings: System, Light and Dark. System 
 A sticky top navigation keeps Discover, Watchlist and History available as text links. Active state uses color and a thin underline, never a large filled button. The URL view parameter participates in native browser history. Discovery remains mounted while changing sections, keeping its input, filters, loaded results and pagination; each section restores its scroll position. Native modified link clicks remain available.
 
 Desktop order: Insieme | Discover / Watchlist / History | Current Watchlist | Profile.
-Mobile uses three rows: logo and Profile; three text links; compact Current Watchlist switcher. No bottom navigation or floating Watchlist bridge.
+On phones, the logo, current Watchlist switcher and Profile share the first row. Discover, Watchlist and History share the second row.
 
-The current Watchlist is visible in every section. The header truncates long names; the Watchlists dialog shows their full text. The menu contains existing lists, a collapsed creation form and settings for the current list. Members, invitations, rename and Owner/Member lifecycle actions belong inside those settings. Preserve confirmation before deleting or leaving. At phone widths the dialog is a bottom sheet.
+The current Watchlist is visible in every section. The header truncates long names; the Watchlists dialog shows their full text. The menu contains existing lists, a collapsed creation form and settings for the current list. Members and the private invitation action are grouped together. Rename, delete and leave belong in Watchlist settings. Preserve confirmation before deleting or leaving. At phone widths the dialog is a bottom sheet.
 
 ## Film previews and adding
 
 Search, Watchlist and History use matching compact vertical cards: 2:3 poster, two-line title and a plain compact year/IMDb row. History also shows the watched date. No plot text, permanent underline, heavy shadow or outer card border. Broken or missing images retain the same poster footprint and accessible fallback.
 
-The content shell is capped at 1280px. Wide desktop has six columns, medium layouts four, and phones two, including at 320px. Use 12–16px grid gutters and modest 4–6px card/control corners. Keep ordinary touch targets at least 44px. Titles use 14px with 1.35 line height; metadata uses 12px with 1.4 line height.
+The content shell is capped at 1280px. Wide desktop has six columns, medium layouts four, and phones two, including at 320px. Use 12–16px grid gutters and modest 4–6px card/control corners. Keep ordinary touch targets at least 44px. Card titles use 16px with 1.35 line height. Metadata uses 13px with 1.4 line height.
 
 On fine-pointer hover devices above phone width, an add strip appears at the bottom inside the poster, overlaying rather than shifting it. Keyboard focus also reveals it. Use a short 120ms opacity/position transition. On phones and non-hover devices, show the button permanently below metadata. A single activation adds without opening details.
 
@@ -44,9 +44,9 @@ States are + Watchlist, Adding…, In Watchlist, Watched and Retry adding with a
 
 ## Preserved interactions
 
-Discovery retains title, genre, director, decade, minimum IMDb and sort filters, provider-scope disclosures and pagination. Initially show up to 12 loaded results; Show more reveals another 12. No popular feed is added.
+Discovery retains title, genre, director, decade, minimum IMDb and sort filters, provider-scope disclosures and pagination. Initially show up to 12 loaded results; Show more reveals another 12. The default Discover screen shows popular films. Filters open in a dialog and take effect on Apply. Closing the dialog discards unapplied edits.
 
-Film details remain dialogs, including existing story, facts, imagery, trailer, mark-watched and removal behavior. Keep random selection without repeats, Undo, watched history and each Member's own Review. Dedicated film routes from the catalog milestone remain available; this refinement adds no new film behavior or domain/schema changes.
+Film links open a dedicated page. The random picker opens a dialog. Both present film facts, story and list actions alongside the poster, followed by Reviews when watched, cast, stills and trailer. Keep random selection without repeats, Undo, watched history and each Member's own Review. Dedicated film routes from the catalog milestone remain available; this refinement adds no new film behavior or domain/schema changes.
 
 Dialogs use semantic surface/text colors, constrained viewport height, scrolling, a close control and native Escape/focus behavior. Mobile sheets use restrained top corners. Focus indicators must remain visible against both themes; reduced-motion disables animation and transitions. Avoid horizontal overflow, including long Watchlist names, card titles and form controls.
 

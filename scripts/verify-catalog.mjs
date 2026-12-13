@@ -10,8 +10,8 @@ async function get(path) {
 
 const popular = await get("/api/movies");
 assert(popular.movies.length > 0, "Discovery should offer real films before a search");
-assert(popular.movies.every((film) => film.ratingSource === "tmdb"));
-const filtered = await get("/api/movies?director=Christopher%20Nolan&decade=2010&minRating=8&sort=vote_average.desc");
+assert(popular.movies.every((film) => film.ratingSource === "imdb"));
+const filtered = await get("/api/movies?director=Christopher%20Nolan&decade=2010&minRating=8&sort=imdb_rating.desc");
 assert(filtered.movies.length > 0);
 assert(filtered.movies.every((film) => Number(film.year) >= 2010 && Number(film.year) <= 2019 && film.rating >= 8));
 assert(filtered.movies.every((film, index, films) => index === 0 || film.rating <= films[index - 1].rating));
