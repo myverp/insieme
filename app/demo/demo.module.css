@@ -3,16 +3,14 @@
   margin: 0 auto;
   padding-bottom: 48px;
 }
-.header, .intro, .header nav, .members, .avatars, .sectionTitle, .entry {
+.header, .intro, .members, .avatars, .sectionTitle, .entry {
   display: flex;
   align-items: center;
 }
 .header, .intro { justify-content: space-between; gap: 16px; }
 .header { min-height: 84px; border-bottom: 1px solid var(--border); }
-.header nav { gap: 22px; font-size: 15px; font-weight: 700; }
 .header a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .header a:hover { text-decoration: underline; }
-.header .create { padding: 0 16px; border-radius: 6px; background: var(--accent); color: var(--on-accent); }
 .intro { padding: 40px 0 28px; }
 .kicker { margin: 0 0 8px; color: var(--accent); font-size: 13px; font-weight: 700; }
 .intro h1 { margin: 0; font: 500 clamp(36px, 5vw, 62px)/1.08 Georgia, serif; letter-spacing: -.05em; }
@@ -43,8 +41,6 @@
 @media (max-width: 700px) {
   .page { width: calc(100% - 32px); }
   .header { min-height: 66px; }
-  .header nav { gap: 12px; font-size: 14px; }
-  .header .create { padding-inline: 9px; }
   .intro { padding: 24px 0; align-items: flex-start; flex-direction: column; gap: 12px; }
   .films { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px 12px; }
   .meta { font-size: 13px; }

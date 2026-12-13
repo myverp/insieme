@@ -4,15 +4,17 @@ Insieme is a shared film watchlist for discovering films, saving possibilities, 
 
 [Read-only demo](https://insieme-watchlist.vercel.app/demo) · [CI runs](https://github.com/myverp/insieme/actions/workflows/ci.yml)
 
-![Desktop](docs/validation/poster-actions/desktop-light.png)
+![Portfolio demo](docs/validation/portfolio-demo.png)
 
-![Mobile dark theme](docs/validation/poster-actions/mobile-touch-action.png)
+![Mobile demo](docs/validation/portfolio-mobile.png)
+
+The hosted release is a self-contained, read-only portfolio demo. Open any poster to explore its film. The sample Watchlist and review are fictional. Account and workspace routes are disabled by default.
 
 ## Why it exists
 
 Choosing a film is often harder than finding one. Insieme keeps the process in one small space: search together, keep a shared shortlist, and move films into watched history when a decision has been made.
 
-## What it does
+## Full workspace features
 
 - Search TMDb by title or filters such as genre, director, decade, minimum IMDb rating, and sort order within loaded candidates.
 - Open film details with synopsis, cast, images, trailer availability, and IMDb ratings with explicit unrated and unavailable states.
@@ -46,6 +48,7 @@ Copy-Item .env.example .env.local
 Set the variables in `.env.local`:
 
 ```text
+INSIEME_MODE=workspace
 TMDB_READ_TOKEN=...
 OMDB_API_KEY=...
 NEXT_PUBLIC_SUPABASE_URL=...
@@ -71,7 +74,7 @@ See [film discovery and ratings](docs/film-discovery.md) for pagination scope, p
 
 The CI workflow runs lint, generated route types and TypeScript, the existing unit suite, a production build, then the existing SQL access-policy checks against a disposable local Supabase stack on the runner. It runs on pull requests and pushes to main; no hosted database credentials are required. The broader auth script remains an on-demand integration check.
 
-`/demo` is a static, read-only sample Watchlist. It does not query private lists or expose mutation controls. The login screen links to it. Watchlist management and Review presentation live in `app/watchlist-manager.tsx` and `app/reviews-panel.tsx`; shared synchronization and mutation handlers remain in the workspace component.
+`/demo` is a static, read-only sample Watchlist. It does not query private lists or expose mutation controls. The default home page shows the same demo. Set INSIEME_MODE=workspace before building and running the authenticated app. Watchlist management and Review presentation live in `app/watchlist-manager.tsx` and `app/reviews-panel.tsx`; shared synchronization and mutation handlers remain in the workspace component.
 
 Run the checks relevant to your change:
 

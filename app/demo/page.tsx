@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { InsiemeLogo } from "../logo";
 import { ProfileAvatar } from "../profile/avatar";
+import { ThemeToggle } from "../theme-toggle";
 import { DemoFilms } from "./demo-films";
 import styles from "./demo.module.css";
 
@@ -8,11 +9,8 @@ export default function Demo() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <Link href="/demo" aria-label="Insieme demo"><InsiemeLogo /></Link>
-        <nav aria-label="Account">
-          <Link href="/login">Log in</Link>
-          <Link className={styles.create} href="/signup">Create a Watchlist</Link>
-        </nav>
+        <Link href="/" aria-label="Insieme demo"><InsiemeLogo /></Link>
+        <ThemeToggle />
       </header>
       <section aria-labelledby="demo-title">
         <div className={styles.intro}>
