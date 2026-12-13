@@ -218,7 +218,7 @@ export function WatchlistSearch({ watchlist, history, disabled, inputRef, onAdd 
       {message && !loading && !searchError && (results.length > 0 || !searchAttempted) ? <p className="status" role="status">{message}</p> : null}
       {loading || results.length || searchAttempted ? (
         <div className="results-block">
-          <div className="results-heading"><h2>{searchAttempted ? "Search results" : "Popular films"}</h2>{results.length ? <span aria-live="polite">{Math.min(visibleCount, results.length)} of {results.length} found</span> : null}</div>
+          <div className="results-heading"><h2>{searchAttempted ? "Search results" : "Popular films"}</h2></div>
           {loading ? <SearchSkeleton /> : results.length ? (
             <ul className="search-results" aria-label="Film results">
               {results.slice(0, visibleCount).map((movie, index) => {

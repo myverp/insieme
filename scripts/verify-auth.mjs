@@ -154,7 +154,19 @@ const { data: deletedRows, error: deletedRowsError } = await outsider.supabase
 assert.ifError(deletedRowsError);
 assert.deepEqual(deletedRows, []);
 
-await appRequest(second, `/api/watchlist?id=${movieId + 1}`, { method: "PATCH", watchlistId: sharedList.id });
+const initialWatched = await appRequest(second, `/api/watchlist?id=${movieId + 1}`, { method: "PATCH", watchlistId: sharedList.id });
+const undoPath = `/api/watchlist?id=${movieId + 1}&watchlistId=${sharedList.id}&undoWatchedAt=${encodeURIComponent(initialWatched.watchedAt)}`;
+await appError(first, `/api/watchlist?id=${movieId + 1}&undoWatchedAt=invalid`, 400, { method: "PATCH", watchlistId: sharedList.id });
+await appError(first, `/api/watchlist?id=${movieId + 1}&undoWatchedAt=2000-01-01T00:00:00Z`, 409, { method: "PATCH", watchlistId: sharedList.id });
+await appError(outsider, undoPath, 401, { method: "PATCH" });
+// Explicit membership-checked destination survives switching the current Watchlist cookie.
+await appRequest(first, undoPath, { method: "PATCH", watchlistId: personalListId });
+await appRequest(first, undoPath, { method: "PATCH", watchlistId: personalListId });
+const restoredList = await appRequest(first, "/api/watchlist", { watchlistId: sharedList.id });
+assert(restoredList.movies.some((movie) => movie.id === movieId + 1));
+assert.equal(restoredList.history.length, 0);
+const currentWatched = await appRequest(second, `/api/watchlist?id=${movieId + 1}`, { method: "PATCH", watchlistId: sharedList.id });
+await appError(first, undoPath, 409, { method: "PATCH" });
 firstList = await appRequest(first, "/api/watchlist", { watchlistId: sharedList.id });
 assert.deepEqual(firstList.history.map((movie) => movie.title), ["Our shared film"]);
 
@@ -176,6 +188,12 @@ const firstReview = await appRequest(first, `/api/reviews?filmId=${movieId + 1}`
 });
 assert.equal(firstReview.review.own, true);
 assert.equal(firstReview.review.rating, 9);
+
+await appRequest(first, `/api/watchlist?id=${movieId + 1}&undoWatchedAt=${encodeURIComponent(currentWatched.watchedAt)}`, { method: "PATCH", watchlistId: sharedList.id });
+const preservedReview = await first.supabase.from("film_reviews").select("id,rating").eq("id", firstReview.review.id).single();
+assert.ifError(preservedReview.error);
+assert.equal(preservedReview.data.rating, 9, "Undo must preserve the existing review and personal rating");
+await appRequest(second, `/api/watchlist?id=${movieId + 1}`, { method: "PATCH", watchlistId: sharedList.id });
 
 await appError(first, `/api/reviews?filmId=${movieId + 1}`, 409, {
   method: "POST",
@@ -332,7 +350,7 @@ assert.ifError(loginError);
 firstList = await appRequest(first, "/api/watchlist", { watchlistId: sharedList.id });
 assert.deepEqual(firstList.history.map((movie) => movie.title), ["Our shared film"]);
 
-console.log("Auth integration passed: profiles, Watchlist ownership, rename/leave/delete, invitations, shared history, member reviews, session persistence, logout, and outsider RLS isolation.");
+console.log("Auth integration passed: profiles, Watchlist ownership, rename/leave/delete, invitations, shared history with safe undo, preserved member reviews, session persistence, logout, and outsider RLS isolation.");
 
 function authClient() {
   const jar = new Map();

@@ -39,6 +39,7 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
   const [watchlistError, setWatchlistError] = useState("");
   const [mutationPending, setMutationPending] = useState(false);
   const addInFlight = useRef(false);
+  const watchedInFlight = useRef(false);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(initialMovie);
   const [pickerActive, setPickerActive] = useState(false);
   const pickerCycle = useRef<{ watchlistId: string; seen: number[] }>({ watchlistId, seen: [] });
@@ -59,8 +60,19 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
   const [renameListName, setRenameListName] = useState(currentWatchlist?.name ?? "");
   const [legacyMovies, setLegacyMovies] = useState<Movie[]>([]);
   const [legacyImporting, setLegacyImporting] = useState(false);
-  const [watchlistOpen, setWatchlistOpen] = useState(true);
-  const [historyOpen, setHistoryOpen] = useState(true);
+  const siteHeader = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const header = siteHeader.current;
+    if (!film || !header) return;
+    const updateHeaderHeight = () => {
+      header.parentElement?.style.setProperty("--site-header-height", `${header.getBoundingClientRect().height}px`);
+    };
+    updateHeaderHeight();
+    const observer = new ResizeObserver(updateHeaderHeight);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [film]);
   const searchInput = useRef<HTMLInputElement>(null);
   const detailsDialog = useRef<HTMLDialogElement>(null);
   const managerDialog = useRef<HTMLDialogElement>(null);
@@ -331,18 +343,51 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
   }
 
   async function markWatched(movie: Movie) {
-    if (mutationPending || watchlistError) return;
+    if (mutationPending || watchedInFlight.current || watchlistError || listAction !== null) return;
+    watchedInFlight.current = true;
+    const originalIndex = watchlist.findIndex((item) => item.id === movie.id);
     setMutationPending(true);
     setWatchlist((current) => current.filter((item) => item.id !== movie.id));
     try {
       const watchedAt = await markMovieWatched(movie.id);
       setHistory((current) => [{ ...movie, watchedAt }, ...current.filter((item) => item.id !== movie.id)]);
-      toast.success(`Marked “${movie.title}” as watched`);
+      let undoRequested = false;
+      toast.success(`Moved “${movie.title}” to History`, {
+        duration: 8000,
+        action: {
+          label: "Undo",
+          onClick: () => {
+            if (undoRequested) return;
+            undoRequested = true;
+            void undoWatched(movie, watchedAt, originalIndex);
+          },
+        },
+      });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "The film could not be marked as watched.";
       toast.error(errorMessage);
       void refreshWatchlist().catch(() => toast.error("The Watchlist could not be refreshed.", { id: "watchlist-refresh" }));
-    } finally { setMutationPending(false); }
+    } finally { watchedInFlight.current = false; setMutationPending(false); }
+  }
+
+  async function undoWatched(movie: Movie, watchedAt: string, originalIndex: number) {
+    try {
+      const params = new URLSearchParams({ id: String(movie.id), watchlistId, undoWatchedAt: watchedAt });
+      const response = await fetch(`/api/watchlist?${params}`, { method: "PATCH" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "The film could not be returned to the Watchlist.");
+      setHistory((current) => current.filter((item) => item.id !== movie.id));
+      setWatchlist((current) => {
+        if (current.some((item) => item.id === movie.id)) return current;
+        const restored = [...current];
+        restored.splice(Math.max(0, Math.min(originalIndex, restored.length)), 0, movie);
+        return restored;
+      });
+      toast.success(`“${movie.title}” is back on the Watchlist`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "The film could not be returned to the Watchlist.");
+      void refreshWatchlist().catch(() => toast.error("The Watchlist could not be refreshed.", { id: "watchlist-refresh" }));
+    }
   }
 
   function removeMovie(movie: Movie) {
@@ -586,6 +631,7 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
                         void markWatched(selectedMovie);
                       }}
                     >
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
                       Mark as watched
                     </button>
                     <button
@@ -597,6 +643,7 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
                         removeMovie(selectedMovie);
                       }}
                     >
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7" /></svg>
                       Remove from Watchlist
                     </button>
                   </div>
@@ -673,12 +720,12 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
 
   return (
     <main className="app-shell">
-      <header className="simple-header">
+      <header className="simple-header" ref={siteHeader}>
         <Link href="/" className="header-brand" aria-label="Insieme home"><InsiemeLogo /></Link>
         <nav className="primary-navigation" aria-label="Main navigation">
           {(["discover", "watchlist", "history"] as const).map((item) => <a key={item} href={`?view=${item}`} aria-current={!film && view === item ? "page" : undefined} onClick={(event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); setView(item); } }}>{item === "discover" ? "Discover" : item === "watchlist" ? "Watchlist" : "History"}</a>)}
         </nav>
-        <button className="watchlist-switcher" type="button" onClick={openManager} disabled={mutationPending || listAction !== null} aria-haspopup="dialog" aria-label={`Current Watchlist: ${currentWatchlist?.name}`}><span>{currentWatchlist?.name}</span><span aria-hidden="true">▾</span></button>
+        <button className="watchlist-switcher" type="button" onClick={openManager} disabled={mutationPending || listAction !== null} aria-haspopup="dialog" aria-label={`Current Watchlist: ${currentWatchlist?.name}`}><span>{currentWatchlist?.name}</span><span className="dropdown-chevron" aria-hidden="true" /></button>
         <Link href="/profile" className="current-profile header-identity" aria-label={`Profile: ${profile.displayName}`}><ProfileAvatar displayName={profile.displayName} small /><span>{profile.displayName}</span></Link>
       </header>
 
@@ -721,24 +768,15 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
         </div>
         <div className="list-heading">
           <h2 id="watchlist-heading" tabIndex={-1}>
-            <button
-              className="list-heading-toggle"
-              type="button"
-              aria-expanded={watchlistOpen}
-              aria-controls="watchlist-content"
-              onClick={() => setWatchlistOpen((open) => !open)}
-            >
-              <span>{currentWatchlist.name}</span>
-              {watchlist.length ? <span className="list-count">{watchlist.length}</span> : null}
-              <span className="collapse-arrow" aria-hidden="true" />
-            </button>
+            <span>{currentWatchlist.name}</span>
+            {watchlist.length ? <span className="list-count">{watchlist.length}</span> : null}
           </h2>
           <button className="pick-film-button" type="button" onClick={chooseFilm} disabled={!ready || Boolean(watchlistError) || mutationPending || !watchlist.length || listAction !== null} aria-haspopup="dialog" title={!watchlist.length ? "Add a film to your Watchlist first" : undefined}>
             {watchlist.length === 1 ? "View our film" : "Pick a film"}
           </button>
         </div>
 
-        <div id="watchlist-content" className={`collapsible-panel${watchlistOpen ? "" : " is-collapsed"}`} aria-hidden={!watchlistOpen} inert={!watchlistOpen}>
+        <div id="watchlist-content">
           <div className="collapsible-inner">
             {!ready ? (
               <FilmGridSkeleton count={4} />
@@ -746,7 +784,7 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
               <ul className="film-grid">
                 {watchlist.map((movie) => (
                     <li
-                      className="group"
+                      className="group watchlist-card"
                       key={movie.id}
                     >
                       <Link
@@ -760,6 +798,13 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
                           <span className="film-meta">{movie.year || "Year unknown"}{movie.ratingSource !== "legacy" ? ` · ${formatMovieRating(movie)}` : ""}</span>
                         </span>
                       </Link>
+                      <div className="watchlist-card-actions">
+                        <button type="button" disabled={mutationPending || Boolean(watchlistError) || listAction !== null}
+                          onClick={() => void markWatched(movie)} aria-label={`Mark ${movie.title} as watched`}>
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+                          Mark as watched
+                        </button>
+                      </div>
                     </li>
                   ))}
               </ul>
@@ -778,21 +823,12 @@ export default function Watchlist({ watchlists, watchlistId, joined, profile, fi
       <section hidden={Boolean(film) || view !== "history"} className="list-section history-section" aria-labelledby="history-heading">
         <div className="list-heading">
           <h2 id="history-heading">
-            <button
-              className="list-heading-toggle"
-              type="button"
-              aria-expanded={historyOpen}
-              aria-controls="history-content"
-              onClick={() => setHistoryOpen((open) => !open)}
-            >
-              <span>Watched history</span>
-              {history.length ? <span className="list-count">{history.length}</span> : null}
-              <span className="collapse-arrow" aria-hidden="true" />
-            </button>
+            <span>Watched history</span>
+            {history.length ? <span className="list-count">{history.length}</span> : null}
           </h2>
         </div>
 
-        <div id="history-content" className={`collapsible-panel${historyOpen ? "" : " is-collapsed"}`} aria-hidden={!historyOpen} inert={!historyOpen}>
+        <div id="history-content">
           <div className="collapsible-inner">
             {watchlistError ? null : history.length ? (
               <div className="history-months">
